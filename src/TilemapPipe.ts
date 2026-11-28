@@ -49,8 +49,6 @@ export class TilemapPipe implements RenderPipe<Tilemap>, InstructionPipe<Tilemap
     /** The tile animation frame */
     public tileAnim = [0, 0];
 
-    private ibLen = 0;// index buffer length
-
     /** The index buffer for the tilemaps to share. */
     private indexBuffer: Buffer = null;
 
@@ -109,22 +107,18 @@ export class TilemapPipe implements RenderPipe<Tilemap>, InstructionPipe<Tilemap
     // eslint-disable-next-line no-unused-vars
     public checkIndexBuffer(size: number): void
     {
-	    const totalIndices = size * 6;
+	    const currentCapacity = this.indexBuffer.data.length / 6;
 
-	    if (totalIndices <= this.ibLen)
+	    if (size <= currentCapacity)
 	    {
 	        return;
 	    }
 
-	    let len = totalIndices;
+	    const maxQuads = (settings.use32bitIndex ? 2 ** 32 : 2 ** 16) / 4;
+	    const capacity = Math.max(size, Math.min(currentCapacity * 2, maxQuads));
+	    const totalIndices = capacity * 6;
 
-	    while (len < totalIndices)
-	    {
-	        len <<= 1;
-	    }
-
-	    this.ibLen = totalIndices;
-	    this.indexBuffer.data = createIndicesForQuads(size,
+	    this.indexBuffer.data = createIndicesForQuads(capacity,
 	        settings.use32bitIndex ? new Uint32Array(totalIndices) : new Uint16Array(totalIndices));
     }
 
